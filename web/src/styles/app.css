@@ -1,5 +1,5 @@
 /* ============================================================
-   小富翁 v11.1
+   小富翁 v11.2
    按 Apple Design 基础规范整理：系统字体、语义色、分组卡片、
    柔和分隔线、自动跟随系统明暗外观，克制的蓝色强调。
    ============================================================ */
@@ -333,18 +333,12 @@ h1, h2, h3, p { margin: 0; }
   text-align: left;
 }
 .brand-mark {
+  display: block;
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: var(--accent-fill);
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
   flex: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 .brand-name { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-name b { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
@@ -375,15 +369,21 @@ h1, h2, h3, p { margin: 0; }
 .model-chip.is-ready i { background: var(--up); }
 
 .topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   min-height: 34px;
-  padding: 0 12px;
+  padding: 0 11px;
   border: 0;
   border-radius: 999px;
   background: var(--fill-2);
   color: var(--text);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
 }
+.topbar-btn svg { width: 15px; height: 15px; flex: none; }
 .topbar-btn:hover { background: var(--fill); }
 
 /* ---------- 首页 ---------- */
@@ -902,7 +902,7 @@ h1, h2, h3, p { margin: 0; }
 .holding-empty { font-size: 11.5px; color: var(--text-3); }
 
 .player-side { display: flex; align-items: center; gap: 10px; flex: none; }
-.action-panel { grid-column: 1 / -1; }
+.action-panel { grid-column: 1 / -1; min-width: 0; }
 .player-assets { text-align: right; }
 .player-assets .total { display: block; font-size: 17px; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; }
 .player-assets .cash { display: block; margin-top: 2px; font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -957,7 +957,7 @@ h1, h2, h3, p { margin: 0; }
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
-.trade-list { overflow-x: auto; }
+.trade-list { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 .trade-row {
   display: grid;
   grid-template-columns: minmax(70px, 1.1fr) 62px 64px 62px 48px 48px;
@@ -1042,6 +1042,97 @@ h1, h2, h3, p { margin: 0; }
 .model-dot.ready { background: var(--up); }
 .rule-list { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 13px; line-height: 1.6; }
 .rule-list li + li { margin-top: 5px; }
+
+
+/* ---------- 帮助弹层 ---------- */
+.help-card {
+  width: min(100%, 680px);
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--card);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-float);
+}
+.help-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px 24px 0;
+}
+.help-head h2 {
+  margin: 4px 0 0;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.help-close {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill-2);
+  color: var(--text-2);
+}
+.help-close:hover { background: var(--fill); }
+.help-close svg { width: 16px; height: 16px; }
+.help-lead {
+  flex: none;
+  margin: 0;
+  padding: 10px 24px 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.help-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 24px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.help-section {
+  min-width: 0;
+  padding: 14px 14px 12px;
+  border-radius: 14px;
+  background: var(--card-2);
+  border: 0.5px solid var(--border);
+}
+.help-section h3 {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.help-section ul {
+  margin: 0;
+  padding-left: 17px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.help-section li + li { margin-top: 4px; }
+.help-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px 20px;
+  border-top: 0.5px solid var(--border);
+}
+.help-foot span { font-size: 11.5px; line-height: 1.4; color: var(--text-3); }
+.help-foot .btn { flex: none; min-height: 40px; padding: 0 22px; }
 
 /* ---------- 弹层、横幅、结算 ---------- */
 .overlay {
@@ -1185,14 +1276,48 @@ h1, h2, h3, p { margin: 0; }
   .game-side { grid-template-columns: 1fr; }
   .modal-card, .announce-card, .results-card { padding: 20px; }
   .banner-stack { top: 60px; left: 16px; right: 16px; width: auto; }
-  .player-row { grid-template-columns: 1fr; row-gap: 8px; }
-  .player-side { width: 100%; justify-content: space-between; margin-left: 49px; }
+  .help-head { padding: 20px 20px 0; }
+  .help-lead { padding: 8px 20px 0; }
+  .help-grid { grid-template-columns: 1fr; padding: 14px 20px 18px; }
+  .help-foot { flex-direction: column-reverse; align-items: stretch; gap: 8px; padding: 12px 20px 16px; }
+  .help-foot span { text-align: center; }
+  .help-foot .btn { width: 100%; }
+  .player-row { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+  .player-side { width: 100%; min-width: 0; justify-content: space-between; margin-left: 49px; }
   .player-decision { justify-content: flex-end; }
+  .action-panel { min-width: 0; max-width: 100%; }
   .form-grid { grid-template-columns: 1fr; }
   .lobby-actions { margin-top: 4px; }
 }
 
 @media (max-width: 600px) {
+  .trade-list { overflow-x: visible; }
+  .trade-row { min-width: 0; }
+  .trade-row-stock {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "name price held"
+      "qty buy sell";
+    gap: 8px;
+    padding: 10px 0;
+  }
+  .trade-row-stock .trade-name { grid-area: name; min-width: 0; }
+  .trade-row-stock .trade-price { grid-area: price; text-align: right; }
+  .trade-row-stock .trade-held { grid-area: held; text-align: right; }
+  .trade-row-stock .qty-input { grid-area: qty; width: 100%; height: 40px; }
+  .trade-row-stock .mini-btn { grid-area: buy; min-width: 64px; }
+  .trade-row-stock .mini-btn + .mini-btn { grid-area: sell; }
+  .trade-row-custom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+  }
+  .trade-row-custom .trade-name { flex: 1 1 100%; }
+  .trade-row-custom .trade-held { margin-right: auto; }
+  .trade-row-custom .qty-input { flex: 1 1 76px; width: 76px; height: 40px; }
+  .trade-row-custom .mini-btn { flex: 1 1 auto; min-width: 52px; }
   .quote-wrap { margin: 0; overflow-x: visible; }
   .quote-table { min-width: 0; }
   .quote-table th, .quote-table td { padding-left: 4px; padding-right: 4px; }
@@ -1217,14 +1342,23 @@ h1, h2, h3, p { margin: 0; }
   .panel { padding: 14px; border-radius: 16px; }
   .panel-head h3 { font-size: 16px; }
   .player-side { margin-left: 0; }
+  .player-decision { flex: none; }
+  .action-panel { padding: 10px 8px; }
   .rank-name { max-width: 160px; }
   .banner-stack { left: 12px; right: 12px; }
+}
+
+@media (max-width: 420px) {
+  .brand-name { display: none; }
+  .topbar-inner { gap: 8px; }
+  .topbar-actions { gap: 6px; }
 }
 
 @media (pointer: coarse) {
   .btn, .topbar-btn, .step-btn, .seg-btn, .tab, .mini-btn, .back-link, .link-btn {
     min-height: 44px;
   }
+  .help-close { width: 44px; height: 44px; }
   .step-btn { width: 40px; height: 44px; }
   .topbar-btn { min-height: 38px; padding: 0 14px; }
   .mini-btn { min-height: 38px; }

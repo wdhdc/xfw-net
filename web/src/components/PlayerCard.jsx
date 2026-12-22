@@ -107,7 +107,7 @@ export default function PlayerCard({
                 const s = snapshot.stocks.find(x => x.key === k);
                 const held = player['shares' + k] || 0;
                 return (
-                  <div className="trade-row" key={k}>
+                  <div className="trade-row trade-row-stock" key={k}>
                     <span className="trade-name">{s ? s.name : k + '股'}</span>
                     <span className="trade-price">{s ? fmt(s.price) : ''}</span>
                     <span className="trade-held">持 {held}</span>
@@ -159,7 +159,7 @@ export default function PlayerCard({
                     const mine = player.customStockInvestments ? player.customStockInvestments[cs.id] || 0 : 0;
                     const isCreator = cs.creatorId === player.id;
                     return (
-                      <div className="trade-row" key={cs.id}>
+                      <div className="trade-row trade-row-custom" key={cs.id}>
                         <span className="trade-name">{cs.name}</span>
                         <span className="trade-held">持有 {fmt(mine)}</span>
                         <input

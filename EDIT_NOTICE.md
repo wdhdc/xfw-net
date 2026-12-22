@@ -1,7 +1,7 @@
 # 修改须知
 
 > [!TIP]
-> 当前线上版本是 v11.1，源码在 `web/`（React + Vite）。改完后执行 `cd web && npm run build`，构建产物会输出到根目录 `v11/`，GitHub Pages 直接托管 `v11/`。
+> 当前线上版本是 v11.2，源码在 `web/`（React + Vite）。改完后执行 `cd web && npm run build`，构建产物会输出到根目录 `v11/`，GitHub Pages 直接托管 `v11/`。
 >
 > 根目录的 `src/`、`assets/` 等是 v10 原生版本引擎/页面，`web/scripts/build-engine.mjs` 仍会按顺序拼接其中的引擎文件，请保持模块加载顺序与原有编号。
 >
@@ -19,7 +19,7 @@
 
 ### 关于 UI
 
-- 保持 UI 统一。v11.1 界面按 Apple Design 基础规范整理：使用 `web/src/styles/app.css` 的语义 token（系统字体、分组卡片、单一蓝色强调、自动跟随系统明暗），不要改回深色纸墨或手动明暗开关。
+- 保持 UI 统一。v11.2 界面按 Apple Design 基础规范整理：使用 `web/src/styles/app.css` 的语义 token（系统字体、分组卡片、单一蓝色强调、自动跟随系统明暗），不要改回深色纸墨或手动明暗开关；品牌图标与 favicon 共用 `web/public/favicon.svg`。
 
 ### 关于 JS
 

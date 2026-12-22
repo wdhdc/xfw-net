@@ -1,8 +1,14 @@
 # 小富翁股票投资游戏
 
-原生引擎 + React 界面的股票投资模拟游戏，当前版本 **v11.1**。
+原生引擎 + React 界面的股票投资模拟游戏，当前版本 **v11.2**。
 
 在线游玩：<https://wdhdc.github.io/xfw-net/>（入口页会跳转到 `v11/`）。
+
+## v11.2 的主要变化
+
+- **恢复帮助入口**：顶部导航重新加入「帮助」按钮，弹层列出目标、每轮流程、股票与黑马、预测、自建股、彩票、评级、掠夺封股、破产救助、联机与神经网络 AI 规则。
+- **修复手机端决策面板**：交易行的最小宽度不再把玩家区域撑出屏幕，「完成决策」与「取消」按钮在 390px 窄屏下完整可见；股票交易行在手机端改为两行布局，自建股行自动换行。
+- **统一 SVG 图标**：新增 `web/public/favicon.svg`（蓝色圆角底 + 白色上涨曲线箭头），同时作为页面 favicon 与顶部品牌图标，移除旧的 `favicon.ico` 奖杯图标。
 
 ## v11.1 的主要变化
 
@@ -46,7 +52,7 @@ npm run build
 │   │   ├── train-alloc.mjs     # 监督训练（模仿困难规则 AI 的仓位配置）
 │   │   ├── eval-alloc.mjs      # 镜像对局 / 混合桌评估
 │   │   └── net-session.test.mjs
-│   └── public/                 # ai-model.json、favicon（engine.bundle.js 构建生成）
+│   └── public/                 # ai-model.json、favicon.svg（engine.bundle.js 构建生成）
 ├── src/                        # 原生游戏引擎（core / modules / ai / ui / net …）
 ├── assets/                     # 旧版 v10 样式与 Chart.js
 └── classic.html 等             # 旧版 v10 页面
@@ -75,6 +81,7 @@ node scripts/net-session.test.mjs
 
 ## 版本历史
 
+- v11.2：恢复「帮助」弹层；修复手机端「完成决策」与交易面板溢出；品牌图标与 favicon 改用统一 SVG。
 - v11.1：按 `apple-design-skill` 重新设计界面（系统字体、分组卡片、自动明暗、移除 MDUI 运行时）；所有难度的场内 AI 统一由神经网络驱动（简单/普通/困难按噪声与融合比例区分）；移除手动明暗开关。
 - v11.0：React 重写界面；场内困难 AI 改为神经网络（34-48-24-5 MLP，监督模仿困难规则配置，75% 融合）；移除场外 AI；新增公告、明暗主题、联机大厅。
 - v10.2：设置记忆；AI 大改造（Q 表学会创建/投资自建股、模仿领先者）；调动 AI 投资他人自建股热情。

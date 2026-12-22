@@ -3854,7 +3854,7 @@ function pickSecondBest(scores, holdings) {
 
 
 /* ===== src/game/neural-ai.js ===== */
-//  13. 神经网络场内 AI（v11.1）
+//  13. 神经网络场内 AI（v11.2）
 //  组合权重网络：输入 34 维局面特征，输出 A/B/C/D/现金 的目标仓位。
 //  训练产物由 scripts/train-alloc.mjs 离线模仿规则 AI 的组合配置生成。
 //  实战中与规则引擎 50/50 融合：网络给目标仓位，规则引擎负责止损、止盈、再平衡。
@@ -4320,14 +4320,14 @@ function pickSecondBest(scores, holdings) {
 
 
 /* ===== src/game/engine-bridge.js ===== */
-//  引擎桥接层（v11.1）
+//  引擎桥接层（v11.2）
 //  在原引擎（全局作用域经典脚本）之上提供：
 //   1) 隐藏的真实 DOM 桩（供引擎直接读写）
 //   2) UI 钩子（updateUI / addLog / showBanner / 弹窗等）
 //   3) 稳定的 window.XFW API 与快照，供 React 订阅渲染
 (function () {
     'use strict';
-    window.GAME_VERSION = '11.1';
+    window.GAME_VERSION = '11.2';
     // 联机模式标记：local 单机 / master 房主（跑引擎）/ player 客人（不跑引擎）
     window.GAME_MODE = window.GAME_MODE || 'local';
     window.Sync = window.Sync || { myPlayerId: null, myName: '', seats: [] };
@@ -4565,7 +4565,7 @@ function pickSecondBest(scores, holdings) {
     function getSnapshot() {
         var s = {};
         try {
-            s.version = window.GAME_VERSION || '11.1';
+            s.version = window.GAME_VERSION || '11.2';
             s.round = (typeof round !== 'undefined') ? round : 1;
             s.totalRounds = (typeof totalRounds !== 'undefined') ? totalRounds : 60;
             s.bankAssets = Math.round(bankAssets || 0);
@@ -4646,7 +4646,7 @@ function pickSecondBest(scores, holdings) {
     function wrap(fn) { try { fn(); } catch (e) { console.error('[XFW]', e); } notify(); }
 
     var api = {
-        version: '11.1',
+        version: '11.2',
         subscribe: subscribe,
         getSnapshot: getSnapshot,
 

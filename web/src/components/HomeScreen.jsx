@@ -20,7 +20,7 @@ export default function HomeScreen({ hasSave, onStart, onLoad, onOnline }) {
           </div>
 
           <div className="home-meta reveal" style={{ '--i': 4 }}>
-            <span>版本 11.1</span>
+            <span>版本 11.2</span>
             <span className="dot-sep" />
             <span>所有难度均为神经网络 AI</span>
             <span className="dot-sep" />
@@ -78,7 +78,7 @@ export default function HomeScreen({ hasSave, onStart, onLoad, onOnline }) {
       </div>
 
       <footer className="home-footer">
-        <span>小富翁 11.1 · React 版</span>
+        <span>小富翁 11.2 · React 版</span>
         <span>游戏内数据均为虚构，不构成投资建议</span>
       </footer>
     </div>
