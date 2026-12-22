@@ -352,7 +352,7 @@
                 safeRun(updateLeaderboard, 'updateLeaderboard');
                 safeRun(initCharts, 'initCharts');
                 safeRun(updateStockStatus, 'updateStockStatus');
-                showBanner(`🎂 v10.0 新游戏开始！`, 'success', null, '🚀 游戏启动');
+                showBanner(`🎂 v${window.GAME_VERSION || '11.0'} 新游戏开始！`, 'success', null, '🚀 游戏启动');
                 updateCloseMarketButton();
                 updateEndGameButton();
                 setAllControlsEnabled(false);

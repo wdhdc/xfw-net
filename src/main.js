@@ -4,10 +4,10 @@
  */
 (() => {
     // ===== 全局版本号（以后改版本号只需要改这里） =====
-    const GAME_VERSION = '10.2';
+    const GAME_VERSION = '11.0';
     // 缓存戳（CACHE_BUST）：只在改代码后更新，用于强制浏览器刷新模块，不影响显示版本号
-    // 小改动递增末尾数字（10.2.1、10.2.2…），发版时再与 GAME_VERSION 对齐
-    const CACHE_BUST = '10.2.7';
+    // 小改动递增末尾数字（11.0.1、11.0.2…），发版时再与 GAME_VERSION 对齐
+    const CACHE_BUST = '11.0.0';
     window.GAME_VERSION = GAME_VERSION;
     window.CACHE_BUST = CACHE_BUST;
 

@@ -1,0 +1,25 @@
+{
+  "name": "xfw-net-react",
+  "private": true,
+  "version": "11.0.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/build-engine.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/build-engine.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "train": "node scripts/train-alloc.mjs",
+    "eval": "node scripts/eval-alloc.mjs"
+  },
+  "dependencies": {
+    "mdui": "^2.1.5",
+    "peerjs": "1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}

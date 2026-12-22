@@ -1,0 +1,59 @@
+/* ============================================================
+   对局内联机态 · 布局增量
+   token 与组件类沿用 app.css，这里只补状态细条与客人提示
+   ============================================================ */
+
+.online-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-2);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+  animation: slideDown 0.22s ease both;
+}
+
+.online-bar .ob-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: blink 1.5s ease-in-out infinite;
+  flex: 0 0 auto;
+}
+
+.online-bar .ob-msg { flex: 1; min-width: 0; line-height: 1.6; }
+
+.online-bar.error {
+  color: var(--down);
+  border-bottom-color: color-mix(in srgb, var(--down) 30%, transparent);
+}
+
+.online-bar.action { color: var(--text-2); }
+
+.ob-btn {
+  flex: 0 0 auto;
+  background: none;
+  border: 1px solid var(--border-strong);
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.ob-btn:hover { color: var(--text); border-color: var(--accent); }
+
+/* 客人在对局页的只读提示 */
+.guest-note {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
