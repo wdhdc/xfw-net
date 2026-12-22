@@ -1,16 +1,16 @@
-//  引擎桥接层（v11.0）
+//  引擎桥接层（v11.1）
 //  在原引擎（全局作用域经典脚本）之上提供：
 //   1) 隐藏的真实 DOM 桩（供引擎直接读写）
 //   2) UI 钩子（updateUI / addLog / showBanner / 弹窗等）
 //   3) 稳定的 window.XFW API 与快照，供 React 订阅渲染
 (function () {
     'use strict';
-    window.GAME_VERSION = '11.0';
+    window.GAME_VERSION = '11.1';
     // 联机模式标记：local 单机 / master 房主（跑引擎）/ player 客人（不跑引擎）
     window.GAME_MODE = window.GAME_MODE || 'local';
     window.Sync = window.Sync || { myPlayerId: null, myName: '', seats: [] };
 
-    // ============ 1. 隐藏 DOM 桩（真实元素，避免污染 React/MDUI）============
+    // ============ 1. 隐藏 DOM 桩（真实元素，避免污染 React 界面）============
     var legacyRoot = null;
     var elCache = {};
 
@@ -243,7 +243,7 @@
     function getSnapshot() {
         var s = {};
         try {
-            s.version = window.GAME_VERSION || '11.0';
+            s.version = window.GAME_VERSION || '11.1';
             s.round = (typeof round !== 'undefined') ? round : 1;
             s.totalRounds = (typeof totalRounds !== 'undefined') ? totalRounds : 60;
             s.bankAssets = Math.round(bankAssets || 0);
@@ -324,7 +324,7 @@
     function wrap(fn) { try { fn(); } catch (e) { console.error('[XFW]', e); } notify(); }
 
     var api = {
-        version: '11.0',
+        version: '11.1',
         subscribe: subscribe,
         getSnapshot: getSnapshot,
 

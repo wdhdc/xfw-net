@@ -157,8 +157,24 @@ function makeAIDecision(player) {
     let marketData = analyzeMarket();
     let stockScores = scoreStocks(marketData);
 
-    // 易：随机评分；中：加噪声；难：无噪声（由Q表决策）
-    if (diff.randomPick) {
+    // 所有难度优先使用神经网络给出的仓位与选股评分；未加载模型时回退到原规则。
+    let nnPlan = null;
+    if (typeof NeuralAI !== 'undefined' && NeuralAI && NeuralAI.isLoaded && NeuralAI.isLoaded()) {
+        try {
+            nnPlan = NeuralAI.planForPlayer(player);
+            if (nnPlan) player._nnPlan = nnPlan;
+        } catch (e) {
+            nnPlan = null;
+        }
+    }
+    if (nnPlan && nnPlan.scores) {
+        for (let k of ['A','B','C','D']) {
+            let baseScore = stockScores[k] === undefined ? 0.5 : stockScores[k];
+            let nnScore = nnPlan.scores[k] === undefined ? 0.5 : nnPlan.scores[k];
+            stockScores[k] = clamp((1 - nnPlan.blend) * baseScore + nnPlan.blend * nnScore, 0.05, 0.95);
+        }
+    } else if (diff.randomPick) {
+        // 模型未载入时的旧规则回退
         for (let k of ['A','B','C','D']) stockScores[k] = 0.3 + Math.random()*0.4;
     } else if (diff.noise > 0) {
         for (let k of ['A','B','C','D']) stockScores[k] = clamp(stockScores[k] + (Math.random()-0.5)*diff.noise, 0.05, 0.95);
@@ -251,13 +267,13 @@ function makeAIDecision(player) {
         }
     }
 
-    // 再平衡（易跳过）
+    // 再平衡（神经网络模式下所有难度都执行仓位再平衡）
     let targetWeights = config.weights;
     let targetCashRatio = config.cashRatio;
     let totalWealth = player.totalAssets();
     let targetStockVal = totalWealth * (1 - targetCashRatio);
 
-    if (!diff.randomPick && totalStockVal > 500) {
+    if ((!diff.randomPick || nnPlan) && totalStockVal > 500) {
         let rebalanceThreshold = 0.20;
         for (let sk of Object.keys(targetWeights)) {
             if (targetWeights[sk] <= 0) continue;

@@ -1044,8 +1044,24 @@ function makeAIDecision(player) {
     let marketData = analyzeMarket();
     let stockScores = scoreStocks(marketData);
 
-    // 易：随机评分；中：加噪声；难：无噪声（由Q表决策）
-    if (diff.randomPick) {
+    // 所有难度优先使用神经网络给出的仓位与选股评分；未加载模型时回退到原规则。
+    let nnPlan = null;
+    if (typeof NeuralAI !== 'undefined' && NeuralAI && NeuralAI.isLoaded && NeuralAI.isLoaded()) {
+        try {
+            nnPlan = NeuralAI.planForPlayer(player);
+            if (nnPlan) player._nnPlan = nnPlan;
+        } catch (e) {
+            nnPlan = null;
+        }
+    }
+    if (nnPlan && nnPlan.scores) {
+        for (let k of ['A','B','C','D']) {
+            let baseScore = stockScores[k] === undefined ? 0.5 : stockScores[k];
+            let nnScore = nnPlan.scores[k] === undefined ? 0.5 : nnPlan.scores[k];
+            stockScores[k] = clamp((1 - nnPlan.blend) * baseScore + nnPlan.blend * nnScore, 0.05, 0.95);
+        }
+    } else if (diff.randomPick) {
+        // 模型未载入时的旧规则回退
         for (let k of ['A','B','C','D']) stockScores[k] = 0.3 + Math.random()*0.4;
     } else if (diff.noise > 0) {
         for (let k of ['A','B','C','D']) stockScores[k] = clamp(stockScores[k] + (Math.random()-0.5)*diff.noise, 0.05, 0.95);
@@ -1138,13 +1154,13 @@ function makeAIDecision(player) {
         }
     }
 
-    // 再平衡（易跳过）
+    // 再平衡（神经网络模式下所有难度都执行仓位再平衡）
     let targetWeights = config.weights;
     let targetCashRatio = config.cashRatio;
     let totalWealth = player.totalAssets();
     let targetStockVal = totalWealth * (1 - targetCashRatio);
 
-    if (!diff.randomPick && totalStockVal > 500) {
+    if ((!diff.randomPick || nnPlan) && totalStockVal > 500) {
         let rebalanceThreshold = 0.20;
         for (let sk of Object.keys(targetWeights)) {
             if (targetWeights[sk] <= 0) continue;
@@ -3838,7 +3854,7 @@ function pickSecondBest(scores, holdings) {
 
 
 /* ===== src/game/neural-ai.js ===== */
-//  13. 神经网络场内 AI（v11.0）
+//  13. 神经网络场内 AI（v11.1）
 //  组合权重网络：输入 34 维局面特征，输出 A/B/C/D/现金 的目标仓位。
 //  训练产物由 scripts/train-alloc.mjs 离线模仿规则 AI 的组合配置生成。
 //  实战中与规则引擎 50/50 融合：网络给目标仓位，规则引擎负责止损、止盈、再平衡。
@@ -3854,7 +3870,17 @@ function pickSecondBest(scores, holdings) {
     var W2 = null, b2 = null;
     var W3 = null, b3 = null;
     var loaded = false;
-    var nnBlend = 0.75;
+    // 所有难度共用同一个神经网络，通过温度、噪声和融合比例拉开差距。
+    var DIFF_PLAN = {
+        easy:   { blend: 0.58, temperature: 1.55, noise: 0.55 },
+        medium: { blend: 0.78, temperature: 1.15, noise: 0.18 },
+        hard:   { blend: 0.90, temperature: 0.95, noise: 0.00 }
+    };
+
+    function getPlanConfig(player) {
+        var d = player && player.aiDifficulty;
+        return DIFF_PLAN[d] || DIFF_PLAN.medium;
+    }
 
     function mulberry32(seed) {
         var a = seed >>> 0;
@@ -3924,9 +3950,18 @@ function pickSecondBest(scores, holdings) {
         return exp;
     }
 
-    function predictWeights(features) {
+    function predictWeights(features, opts) {
         if (!loaded) initRandom(42);
-        var probs = softmax(forward(features));
+        var logits = forward(features);
+        if (opts && opts.temperature && opts.temperature !== 1) {
+            for (var li = 0; li < logits.length; li++) logits[li] /= opts.temperature;
+        }
+        if (opts && opts.noise) {
+            for (var nj = 0; nj < logits.length; nj++) {
+                logits[nj] += (Math.random() * 2 - 1) * opts.noise;
+            }
+        }
+        var probs = softmax(logits);
         // 现金仓位限制在 5%~60%，防止网络退化成“永远空仓”
         var cash = Math.max(0.05, Math.min(0.60, probs[4]));
         var rem = 1 - cash;
@@ -4187,27 +4222,55 @@ function pickSecondBest(scores, holdings) {
     }
     function isLoaded() { return loaded; }
 
-    // 混合策略：规则引擎负责止损/止盈/再平衡等执行细节，
-    // 神经网络负责给出目标股票权重与现金比例，二者按 50/50 融合。
+    // 为指定难度的 AI 生成一次完整的组合计划：目标仓位、现金比例和选股评分。
+    // 同一个网络输出在决策开始时只计算一次，后续配置与选股共用。
+    function planForPlayer(player) {
+        if (!player || !loaded) return null;
+        var cfg = getPlanConfig(player);
+        var w = predictWeights(computeFeatures(player), {
+            temperature: cfg.temperature,
+            noise: cfg.noise
+        });
+        var keys = ['A', 'B', 'C', 'D'];
+        var stockSum = w[0] + w[1] + w[2] + w[3];
+        if (!(stockSum > 0)) stockSum = 1;
+        var maxW = 0.0001;
+        for (var mi = 0; mi < 4; mi++) if (w[mi] > maxW) maxW = w[mi];
+        var weights = {}, scores = {};
+        for (var i = 0; i < 4; i++) {
+            weights[keys[i]] = w[i] / stockSum;
+            scores[keys[i]] = clamp(0.05 + 0.85 * (w[i] / maxW), 0.05, 0.95);
+        }
+        return {
+            difficulty: player.aiDifficulty || 'medium',
+            blend: cfg.blend,
+            weights: weights,
+            cashRatio: clamp(w[4], 0.05, 0.60),
+            scores: scores
+        };
+    }
+
+    // 混合策略：神经网络为所有难度给出目标仓位和选股评分，
+    // 规则引擎负责止损/止盈/再平衡等执行细节，二者按难度比例融合。
     var origGetAdaptiveConfig = (typeof getAdaptiveConfig === 'function') ? getAdaptiveConfig : null;
     if (origGetAdaptiveConfig) {
         getAdaptiveConfig = function (player, marketData) {
             var cfg = origGetAdaptiveConfig(player, marketData);
-            if (player && player.aiDifficulty === 'hard' && isLoaded()) {
+            if (player && isLoaded()) {
                 try {
-                    var w = predictWeights(computeFeatures(player));
-                    var stockSum = w[0] + w[1] + w[2] + w[3];
-                    if (stockSum > 0 && cfg && cfg.weights) {
+                    var plan = player._nnPlan || planForPlayer(player);
+                    if (plan && cfg && cfg.weights) {
+                        player._nnPlan = plan;
+                        var blend = clamp(plan.blend, 0, 1);
                         for (var k = 0; k < 4; k++) {
                             var nk = ['A', 'B', 'C', 'D'][k];
-                            var nnW = w[k] / stockSum;
-                            cfg.weights[nk] = (1 - nnBlend) * (cfg.weights[nk] || 0) + nnBlend * nnW;
+                            cfg.weights[nk] = (1 - blend) * (cfg.weights[nk] || 0) + blend * (plan.weights[nk] || 0);
                         }
                         var sumW = 0;
                         for (var kk = 0; kk < 4; kk++) sumW += cfg.weights[['A', 'B', 'C', 'D'][kk]] || 0;
                         if (sumW > 0) for (var k2 = 0; k2 < 4; k2++) cfg.weights[['A', 'B', 'C', 'D'][k2]] /= sumW;
+                        cfg.cashRatio = (1 - blend) * (cfg.cashRatio || 0.2) + blend * plan.cashRatio;
                     }
-                    cfg.cashRatio = (1 - nnBlend) * (cfg.cashRatio || 0.2) + nnBlend * Math.max(0.05, Math.min(0.6, w[4]));
                 } catch (e) {
                     // 网络异常时保留规则配置
                 }
@@ -4216,13 +4279,11 @@ function pickSecondBest(scores, holdings) {
         };
     }
 
-    // 覆盖场内 AI 决策：难 AI 使用规则骨架 + 神经网络仓位建议
+    // 覆盖场内 AI 决策：所有难度都由规则骨架 + 神经网络仓位/选股建议驱动
     var origMakeAIDecision = (typeof makeAIDecision === 'function') ? makeAIDecision : null;
 
     window.makeAIDecision = function (player) {
-        if (player && player.aiDifficulty === 'hard' && isLoaded() && origMakeAIDecision) {
-            return origMakeAIDecision(player);
-        }
+        if (player) delete player._nnPlan;
         if (origMakeAIDecision) return origMakeAIDecision(player);
     };
 
@@ -4240,6 +4301,8 @@ function pickSecondBest(scores, holdings) {
         computeFeatures: computeFeatures,
         forward: forward,
         predictWeights: predictWeights,
+        planForPlayer: planForPlayer,
+        DIFF_PLAN: DIFF_PLAN,
         act: act,
         initRandom: initRandom,
         loadWeights: loadWeights,
@@ -4251,26 +4314,25 @@ function pickSecondBest(scores, holdings) {
         drainSamples: function () { return {}; },
         trainSupervisedBatch: trainSupervisedBatch,
         trainBatch: function () { return 0; },
-        setActionMask: function () {},
-        setBlend: function (v) { nnBlend = Math.max(0, Math.min(1, v)); }
+        setActionMask: function () {}
     };
 })();
 
 
 /* ===== src/game/engine-bridge.js ===== */
-//  引擎桥接层（v11.0）
+//  引擎桥接层（v11.1）
 //  在原引擎（全局作用域经典脚本）之上提供：
 //   1) 隐藏的真实 DOM 桩（供引擎直接读写）
 //   2) UI 钩子（updateUI / addLog / showBanner / 弹窗等）
 //   3) 稳定的 window.XFW API 与快照，供 React 订阅渲染
 (function () {
     'use strict';
-    window.GAME_VERSION = '11.0';
+    window.GAME_VERSION = '11.1';
     // 联机模式标记：local 单机 / master 房主（跑引擎）/ player 客人（不跑引擎）
     window.GAME_MODE = window.GAME_MODE || 'local';
     window.Sync = window.Sync || { myPlayerId: null, myName: '', seats: [] };
 
-    // ============ 1. 隐藏 DOM 桩（真实元素，避免污染 React/MDUI）============
+    // ============ 1. 隐藏 DOM 桩（真实元素，避免污染 React 界面）============
     var legacyRoot = null;
     var elCache = {};
 
@@ -4503,7 +4565,7 @@ function pickSecondBest(scores, holdings) {
     function getSnapshot() {
         var s = {};
         try {
-            s.version = window.GAME_VERSION || '11.0';
+            s.version = window.GAME_VERSION || '11.1';
             s.round = (typeof round !== 'undefined') ? round : 1;
             s.totalRounds = (typeof totalRounds !== 'undefined') ? totalRounds : 60;
             s.bankAssets = Math.round(bankAssets || 0);
@@ -4584,7 +4646,7 @@ function pickSecondBest(scores, holdings) {
     function wrap(fn) { try { fn(); } catch (e) { console.error('[XFW]', e); } notify(); }
 
     var api = {
-        version: '11.0',
+        version: '11.1',
         subscribe: subscribe,
         getSnapshot: getSnapshot,
 

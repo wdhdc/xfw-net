@@ -1,4 +1,4 @@
-//  13. 神经网络场内 AI（v11.0）
+//  13. 神经网络场内 AI（v11.1）
 //  组合权重网络：输入 34 维局面特征，输出 A/B/C/D/现金 的目标仓位。
 //  训练产物由 scripts/train-alloc.mjs 离线模仿规则 AI 的组合配置生成。
 //  实战中与规则引擎 50/50 融合：网络给目标仓位，规则引擎负责止损、止盈、再平衡。
@@ -14,7 +14,17 @@
     var W2 = null, b2 = null;
     var W3 = null, b3 = null;
     var loaded = false;
-    var nnBlend = 0.75;
+    // 所有难度共用同一个神经网络，通过温度、噪声和融合比例拉开差距。
+    var DIFF_PLAN = {
+        easy:   { blend: 0.58, temperature: 1.55, noise: 0.55 },
+        medium: { blend: 0.78, temperature: 1.15, noise: 0.18 },
+        hard:   { blend: 0.90, temperature: 0.95, noise: 0.00 }
+    };
+
+    function getPlanConfig(player) {
+        var d = player && player.aiDifficulty;
+        return DIFF_PLAN[d] || DIFF_PLAN.medium;
+    }
 
     function mulberry32(seed) {
         var a = seed >>> 0;
@@ -84,9 +94,18 @@
         return exp;
     }
 
-    function predictWeights(features) {
+    function predictWeights(features, opts) {
         if (!loaded) initRandom(42);
-        var probs = softmax(forward(features));
+        var logits = forward(features);
+        if (opts && opts.temperature && opts.temperature !== 1) {
+            for (var li = 0; li < logits.length; li++) logits[li] /= opts.temperature;
+        }
+        if (opts && opts.noise) {
+            for (var nj = 0; nj < logits.length; nj++) {
+                logits[nj] += (Math.random() * 2 - 1) * opts.noise;
+            }
+        }
+        var probs = softmax(logits);
         // 现金仓位限制在 5%~60%，防止网络退化成“永远空仓”
         var cash = Math.max(0.05, Math.min(0.60, probs[4]));
         var rem = 1 - cash;
@@ -347,27 +366,55 @@
     }
     function isLoaded() { return loaded; }
 
-    // 混合策略：规则引擎负责止损/止盈/再平衡等执行细节，
-    // 神经网络负责给出目标股票权重与现金比例，二者按 50/50 融合。
+    // 为指定难度的 AI 生成一次完整的组合计划：目标仓位、现金比例和选股评分。
+    // 同一个网络输出在决策开始时只计算一次，后续配置与选股共用。
+    function planForPlayer(player) {
+        if (!player || !loaded) return null;
+        var cfg = getPlanConfig(player);
+        var w = predictWeights(computeFeatures(player), {
+            temperature: cfg.temperature,
+            noise: cfg.noise
+        });
+        var keys = ['A', 'B', 'C', 'D'];
+        var stockSum = w[0] + w[1] + w[2] + w[3];
+        if (!(stockSum > 0)) stockSum = 1;
+        var maxW = 0.0001;
+        for (var mi = 0; mi < 4; mi++) if (w[mi] > maxW) maxW = w[mi];
+        var weights = {}, scores = {};
+        for (var i = 0; i < 4; i++) {
+            weights[keys[i]] = w[i] / stockSum;
+            scores[keys[i]] = clamp(0.05 + 0.85 * (w[i] / maxW), 0.05, 0.95);
+        }
+        return {
+            difficulty: player.aiDifficulty || 'medium',
+            blend: cfg.blend,
+            weights: weights,
+            cashRatio: clamp(w[4], 0.05, 0.60),
+            scores: scores
+        };
+    }
+
+    // 混合策略：神经网络为所有难度给出目标仓位和选股评分，
+    // 规则引擎负责止损/止盈/再平衡等执行细节，二者按难度比例融合。
     var origGetAdaptiveConfig = (typeof getAdaptiveConfig === 'function') ? getAdaptiveConfig : null;
     if (origGetAdaptiveConfig) {
         getAdaptiveConfig = function (player, marketData) {
             var cfg = origGetAdaptiveConfig(player, marketData);
-            if (player && player.aiDifficulty === 'hard' && isLoaded()) {
+            if (player && isLoaded()) {
                 try {
-                    var w = predictWeights(computeFeatures(player));
-                    var stockSum = w[0] + w[1] + w[2] + w[3];
-                    if (stockSum > 0 && cfg && cfg.weights) {
+                    var plan = player._nnPlan || planForPlayer(player);
+                    if (plan && cfg && cfg.weights) {
+                        player._nnPlan = plan;
+                        var blend = clamp(plan.blend, 0, 1);
                         for (var k = 0; k < 4; k++) {
                             var nk = ['A', 'B', 'C', 'D'][k];
-                            var nnW = w[k] / stockSum;
-                            cfg.weights[nk] = (1 - nnBlend) * (cfg.weights[nk] || 0) + nnBlend * nnW;
+                            cfg.weights[nk] = (1 - blend) * (cfg.weights[nk] || 0) + blend * (plan.weights[nk] || 0);
                         }
                         var sumW = 0;
                         for (var kk = 0; kk < 4; kk++) sumW += cfg.weights[['A', 'B', 'C', 'D'][kk]] || 0;
                         if (sumW > 0) for (var k2 = 0; k2 < 4; k2++) cfg.weights[['A', 'B', 'C', 'D'][k2]] /= sumW;
+                        cfg.cashRatio = (1 - blend) * (cfg.cashRatio || 0.2) + blend * plan.cashRatio;
                     }
-                    cfg.cashRatio = (1 - nnBlend) * (cfg.cashRatio || 0.2) + nnBlend * Math.max(0.05, Math.min(0.6, w[4]));
                 } catch (e) {
                     // 网络异常时保留规则配置
                 }
@@ -376,13 +423,11 @@
         };
     }
 
-    // 覆盖场内 AI 决策：难 AI 使用规则骨架 + 神经网络仓位建议
+    // 覆盖场内 AI 决策：所有难度都由规则骨架 + 神经网络仓位/选股建议驱动
     var origMakeAIDecision = (typeof makeAIDecision === 'function') ? makeAIDecision : null;
 
     window.makeAIDecision = function (player) {
-        if (player && player.aiDifficulty === 'hard' && isLoaded() && origMakeAIDecision) {
-            return origMakeAIDecision(player);
-        }
+        if (player) delete player._nnPlan;
         if (origMakeAIDecision) return origMakeAIDecision(player);
     };
 
@@ -400,6 +445,8 @@
         computeFeatures: computeFeatures,
         forward: forward,
         predictWeights: predictWeights,
+        planForPlayer: planForPlayer,
+        DIFF_PLAN: DIFF_PLAN,
         act: act,
         initRandom: initRandom,
         loadWeights: loadWeights,
@@ -411,7 +458,6 @@
         drainSamples: function () { return {}; },
         trainSupervisedBatch: trainSupervisedBatch,
         trainBatch: function () { return 0; },
-        setActionMask: function () {},
-        setBlend: function (v) { nnBlend = Math.max(0, Math.min(1, v)); }
+        setActionMask: function () {}
     };
 })();

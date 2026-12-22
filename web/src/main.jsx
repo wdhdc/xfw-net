@@ -1,7 +1,5 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import 'mdui/mdui.css';
-import 'mdui';
 import './styles/app.css';
 import App from './App.jsx';
 

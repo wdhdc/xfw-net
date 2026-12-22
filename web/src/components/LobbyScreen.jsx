@@ -97,7 +97,7 @@ export default function LobbyScreen({ onHome }) {
   return (
     <div className="lobby">
       <div className="page-head reveal" style={{ '--i': 0 }}>
-        <button className="back-link" onClick={leaveToHome}>← 主页</button>
+        <button className="back-link" onClick={leaveToHome}>主页</button>
         <div className="page-head-main">
           <h2>联机对战</h2>
           <p>{inRoom ? MODE_LABEL[online.mode] || '联机房间' : '建房或凭房号加入'}</p>
@@ -165,7 +165,7 @@ export default function LobbyScreen({ onHome }) {
                       </button>
                     ))}
                   </div>
-                  <small>选「困难」会走神经网络模型，模型缺失时退回规则策略</small>
+                  <small>所有难度均由神经网络驱动，模型缺失时退回规则策略</small>
                 </div>
 
                 <div className="lobby-actions">

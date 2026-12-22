@@ -228,7 +228,7 @@ export default function GameScreen({ snapshot, onBackToMenu, onNewGame, modelSta
                 <span className={`model-dot ${modelState === 'ready' ? 'ready' : ''}`} />
                 场内 AI：{modelState === 'ready' ? '神经网络模型已加载' : modelState === 'loading' ? '模型加载中' : '模型未加载，退回规则策略'}
               </p>
-              <p>难度选「困难」时，神经网络读取 34 项行情与持仓特征，给出 A/B/C/D/现金的目标仓位，再由规则引擎执行止损、止盈与再平衡。</p>
+              <p>所有难度都会读取 34 项行情与持仓特征，由神经网络给出 A/B/C/D/现金目标仓位和选股评分；简单、普通、困难通过输出噪声与融合比例区分强度。</p>
             </div>
           </section>
 

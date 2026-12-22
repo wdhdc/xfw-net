@@ -1,7 +1,7 @@
 {
   "name": "xfw-net-react",
   "private": true,
-  "version": "11.0.0",
+  "version": "11.1.0",
   "type": "module",
   "scripts": {
     "predev": "node scripts/build-engine.mjs",

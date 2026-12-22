@@ -71,7 +71,7 @@ export default function PlayerCard({
           <div className="player-name-row">
             <b>{player.name}</b>
             {player.isAI
-              ? <span className="tag-mini ai">AI · {DIFF_LABEL[player.aiDifficulty] || '随机'}</span>
+              ? <span className="tag-mini ai">AI · {DIFF_LABEL[player.aiDifficulty] || '随机'} · NN</span>
               : <span className="tag-mini human">真人</span>}
             <span className={`rating rating-${player.rating}`}>{player.rating}</span>
             {player.achieveCount > 0 && <span className="tag-mini">成就 {player.achieveCount}</span>}

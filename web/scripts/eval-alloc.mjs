@@ -13,7 +13,6 @@ function arg(name, dflt) { const i = argv.indexOf('--' + name); return i >= 0 ? 
 const GAMES = parseInt(arg('games', '30'), 10);
 const ROUNDS = parseInt(arg('rounds', '30'), 10);
 const BASE_SEED = parseInt(arg('seed', '20261126'), 10);
-const BLEND = parseFloat(arg('blend', '0.75'));
 
 const engineFiles = [
   'src/core/01-state.js', 'src/utils/02-utils.js', 'src/core/05-stock-algorithm.js',
@@ -104,7 +103,6 @@ function createWorld({ loadModel, model, seed }) {
   vm.runInContext('Math.random = __rng;', sandbox);
   if (loadModel) {
     vm.runInContext(`NeuralAI.loadWeights(${JSON.stringify(model)})`, sandbox);
-    vm.runInContext(`NeuralAI.setBlend(${BLEND})`, sandbox);
   }
   return { run: expr => vm.runInContext(expr, sandbox), sandbox };
 }

@@ -30,7 +30,7 @@ const engineFiles = [
 ];
 
 const bridgeFiles = [
-  'src/game/neural-ai.js',   // 神经网络策略 + 覆盖 makeAIDecision(hard)
+  'src/game/neural-ai.js',   // 神经网络策略：所有难度共用模型
   'src/game/engine-bridge.js' // UI 钩子 + 对外 API + 隐藏 DOM 桩
 ];
 

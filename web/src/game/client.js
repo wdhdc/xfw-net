@@ -4,7 +4,7 @@ export const XFW = window.XFW;
 
 function emptySnapshot() {
   return {
-    version: '11.0',
+    version: '11.1',
     round: 1,
     totalRounds: 60,
     bankAssets: 0,

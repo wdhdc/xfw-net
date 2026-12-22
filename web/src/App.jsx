@@ -21,17 +21,9 @@ export default function App() {
   const game = useGame();
   const online = useOnline();
   const [view, setView] = useState('home');
-  const [dark, setDark] = useState(() => (localStorage.getItem('xfw_theme') || 'dark') === 'dark');
   const [started, setStarted] = useState(false);
   const [announceOpen, setAnnounceOpen] = useState(false);
   const [modelState, setModelState] = useState('loading');
-
-  useEffect(() => {
-    document.documentElement.setAttribute('mdui-theme', dark ? 'dark' : 'light');
-    document.documentElement.classList.toggle('dark', dark);
-    document.documentElement.classList.toggle('light', !dark);
-    localStorage.setItem('xfw_theme', dark ? 'dark' : 'light');
-  }, [dark]);
 
   useEffect(() => {
     (async () => {
@@ -44,7 +36,7 @@ export default function App() {
       setModelState('fallback');
     })();
     const seen = localStorage.getItem('xfw_announce_seen');
-    if (seen !== '11.0') setAnnounceOpen(true);
+    if (seen !== '11.1') setAnnounceOpen(true);
   }, []);
 
   // 启动时尝试恢复存续的客人会话
@@ -115,9 +107,7 @@ export default function App() {
   return (
     <div className="app">
       <TopBar
-        dark={dark}
         modelState={modelState}
-        onToggleTheme={() => setDark(v => !v)}
         onOpenAnnounce={() => setAnnounceOpen(true)}
         onHome={goHome}
       />
@@ -141,7 +131,7 @@ export default function App() {
       </main>
 
       {announceOpen && (
-        <AnnouncementModal onClose={() => { setAnnounceOpen(false); localStorage.setItem('xfw_announce_seen', '11.0'); }} />
+        <AnnouncementModal onClose={() => { setAnnounceOpen(false); localStorage.setItem('xfw_announce_seen', '11.1'); }} />
       )}
       <BannerStack banners={game.banners} onDismiss={id => XFW.dismissBanner(id)} />
       {game.pendingInfo && <InfoModal info={game.pendingInfo} onOk={() => XFW.resolveInfo()} />}
@@ -154,24 +144,23 @@ export default function App() {
   );
 }
 
-function TopBar({ dark, modelState, onToggleTheme, onOpenAnnounce, onHome }) {
+function TopBar({ modelState, onOpenAnnounce, onHome }) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
         <button className="brand" onClick={onHome} title="回主页">
-          <span className="brand-mark">XF</span>
+          <span className="brand-mark">富</span>
           <span className="brand-name">
             <b>小富翁</b>
-            <small>stock game · v11.0</small>
+            <small>股票投资游戏 · v11.1</small>
           </span>
         </button>
         <div className="topbar-actions">
           <span className={`model-chip ${modelState === 'ready' ? 'is-ready' : ''}`} title="场内 AI 模型状态">
             <i />
-            {modelState === 'ready' ? 'NN 就绪' : modelState === 'loading' ? 'NN 载入中' : 'NN 未载入'}
+            {modelState === 'ready' ? '神经网络就绪' : modelState === 'loading' ? '模型载入中' : '模型未载入'}
           </span>
           <button className="topbar-btn" onClick={onOpenAnnounce}>公告</button>
-          <button className="topbar-btn" onClick={onToggleTheme}>{dark ? '浅色' : '深色'}</button>
         </div>
       </div>
     </header>
@@ -182,12 +171,12 @@ function AnnouncementModal({ onClose }) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="announce-card" onClick={e => e.stopPropagation()}>
-        <span className="kicker">公告 · 版本 11.0</span>
+        <span className="kicker">公告 · 版本 11.1</span>
         <h2>这一版改了什么</h2>
         <div className="announce-body">
-          <p>界面的前端换成了 React + MDUI，桌面和手机上都能用；原来的引擎逻辑没有动。</p>
-          <p>场内 AI 换成一个小型神经网络，离线自对弈训练，难度选「困难」时生效。</p>
-          <p>场外 AI（外接大模型）已经移除，顺带补了公告、明暗主题和几个操作细节。</p>
+          <p>界面按 Apple 设计规范重新整理：系统字体、分组卡片、克制的蓝色强调，自动跟随系统明暗外观，不再需要手动切换。</p>
+          <p>所有难度的场内 AI 都改为神经网络驱动。三档共用同一个 34→48→24→5 网络模型，简单、普通、困难通过输出噪声与融合比例区分强度。</p>
+          <p>原来的规则引擎只负责止损、止盈与调仓执行；场外 AI（外接大模型）保持移除。</p>
           <p className="announce-warning">游戏里的行情、公司、彩票全是虚构的，不构成投资建议。</p>
         </div>
         <div className="modal-actions">
